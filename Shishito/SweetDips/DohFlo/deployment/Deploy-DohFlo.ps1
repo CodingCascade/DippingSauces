@@ -40,7 +40,7 @@ try {
     }
     $settings.Encrypt = $true
     $settings.TrustServerCertificate = $true
-    $settings.ConnectTimeout = 20
+    $settings["Connect Timeout"] = 20
     $connection = New-Object System.Data.SqlClient.SqlConnection
     $connection.ConnectionString = $settings.ConnectionString
     $connection.Open()
