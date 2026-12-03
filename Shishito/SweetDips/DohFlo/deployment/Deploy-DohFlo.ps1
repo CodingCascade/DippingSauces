@@ -35,22 +35,30 @@ try {
     Add-Type -AssemblyName System.Data
     $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 
-    # Trying to distinguish a connection-string parsing problem from a SQL connection failure without printing your password.
-    $stage = 'parse database connection string'
-    
+    # Keep these stages separate so GitHub logs identify the exact operation.
+    # Never print the connection string or exception message: those can contain credentials.
+    $stage = 'read and parse SQL connection string secret'
     $settings.ConnectionString = $env:DOHFLO_DB_CONNECTION
+
+    $stage = 'validate SQL server and database name'
     if ($settings.DataSource -ne 'sql5111.site4now.net' -or $settings.InitialCatalog -ne 'db_ad104c_dohflo') {
         throw 'The database secret must target the hosted DohFlo database.'
     }
+
+    $stage = 'configure SQL encryption'
     $settings.Encrypt = $true
+
+    $stage = 'configure SQL certificate trust'
     $settings.TrustServerCertificate = $true
-    $settings["Connect Timeout"] = 20
+
+    $stage = 'configure SQL connection timeout'
+    $settings['Connect Timeout'] = 20
+
+    $stage = 'construct SQL connection'
     $connection = New-Object System.Data.SqlClient.SqlConnection
     $connection.ConnectionString = $settings.ConnectionString
 
-    # Trying to distinguish a connection-string parsing problem from a SQL connection failure without printing your password.
     $stage = 'open SQL connection'
-    
     $connection.Open()
     $stage = 'verify imported database tables'
     $command = $connection.CreateCommand()
@@ -108,8 +116,8 @@ AND name IN (N'Accounts', N'Categories', N'Payees', N'Transactions', N'Users', N
     Write-Host 'Web Deploy completed. Test the temporary HTTPS site and sign in with your existing app account.'
 }
 catch {
-# Trying to distinguish a connection-string parsing problem from a SQL connection failure without printing your password.
-Write-Host "Exception type: $($_.Exception.GetType().FullName)"
+    # Only show the exception type and stage, not the message or secret.
+    Write-Host "Exception type: $($_.Exception.GetType().FullName)"
 
     # Exception messages may include connection strings or endpoint credentials.
     # Report the stage and SQL error number, never the complete exception.
