@@ -34,6 +34,10 @@ try {
     $stage = 'connect to the hosted database'
     Add-Type -AssemblyName System.Data
     $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+
+    # Trying to distinguish a connection-string parsing problem from a SQL connection failure without printing your password.
+    $stage = 'parse database connection string'
+    
     $settings.ConnectionString = $env:DOHFLO_DB_CONNECTION
     if ($settings.DataSource -ne 'sql5111.site4now.net' -or $settings.InitialCatalog -ne 'db_ad104c_dohflo') {
         throw 'The database secret must target the hosted DohFlo database.'
@@ -43,6 +47,10 @@ try {
     $settings["Connect Timeout"] = 20
     $connection = New-Object System.Data.SqlClient.SqlConnection
     $connection.ConnectionString = $settings.ConnectionString
+
+    # Trying to distinguish a connection-string parsing problem from a SQL connection failure without printing your password.
+    $stage = 'open SQL connection'
+    
     $connection.Open()
     $stage = 'verify imported database tables'
     $command = $connection.CreateCommand()
@@ -100,6 +108,9 @@ AND name IN (N'Accounts', N'Categories', N'Payees', N'Transactions', N'Users', N
     Write-Host 'Web Deploy completed. Test the temporary HTTPS site and sign in with your existing app account.'
 }
 catch {
+# Trying to distinguish a connection-string parsing problem from a SQL connection failure without printing your password.
+Write-Host "Exception type: $($_.Exception.GetType().FullName)"
+
     # Exception messages may include connection strings or endpoint credentials.
     # Report the stage and SQL error number, never the complete exception.
     $sqlError = $_.Exception
