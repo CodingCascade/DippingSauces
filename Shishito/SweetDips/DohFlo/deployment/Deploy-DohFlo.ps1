@@ -35,29 +35,39 @@ try {
     Add-Type -AssemblyName System.Data
     $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 
-    # Keep these stages separate so GitHub logs identify the exact operation.
-    # Never print the connection string or exception message: those can contain credentials.
-    $stage = 'read and parse SQL connection string secret'
-    $settings.ConnectionString = $env:DOHFLO_DB_CONNECTION
-
-    $stage = 'validate SQL server and database name'
-    if ($settings.DataSource -ne 'sql5111.site4now.net' -or $settings.InitialCatalog -ne 'db_ad104c_dohflo') {
-        throw 'The database secret must target the hosted DohFlo database.'
+    # Read ONLY the password value from the existing secret, then build a fresh,
+    # known-good connection string. Avoid parsing the user-entered string as a whole.
+    # This legacy format is supported only for passwords without semicolons or newlines.
+    # No secret contents, password length, or connection string are logged.
+    $stage = 'extract SQL password from existing secret'
+    $secretValue = $env:DOHFLO_DB_CONNECTION
+    $passwordMatch = [regex]::Match(
+        $secretValue,
+        '(?i)(?:^|;)\\s*Password\\s*=\\s*(?<value>[^;\\r\\n]+)(?:;|$)'
+    )
+    if (-not $passwordMatch.Success) {
+        throw 'The database secret does not contain a readable Password field.'
+    }
+    $sqlPassword = $passwordMatch.Groups['value'].Value
+    if ([string]::IsNullOrWhiteSpace($sqlPassword)) {
+        throw 'The database secret has an empty password.'
     }
 
-    $stage = 'configure SQL encryption'
+    $stage = 'construct SQL connection settings'
+    $settings.DataSource = 'sql5111.site4now.net'
+    $settings.InitialCatalog = 'db_ad104c_dohflo'
+    $settings.UserID = 'db_ad104c_dohflo_admin'
+    $settings.Password = $sqlPassword
+    $settings.IntegratedSecurity = $false
     $settings.Encrypt = $true
-
-    $stage = 'configure SQL certificate trust'
     $settings.TrustServerCertificate = $true
-
-    $stage = 'configure SQL connection timeout'
     $settings['Connect Timeout'] = 20
 
     $stage = 'construct SQL connection'
     $connection = New-Object System.Data.SqlClient.SqlConnection
     $connection.ConnectionString = $settings.ConnectionString
 
+    $stage = 'open SQL connection'
     $stage = 'open SQL connection'
     $connection.Open()
     $stage = 'verify imported database tables'
