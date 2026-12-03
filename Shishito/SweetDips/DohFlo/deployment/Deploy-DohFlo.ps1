@@ -39,7 +39,7 @@ try {
         throw 'The database secret must target the hosted DohFlo database.'
     }
     $settings.Encrypt = $true
-    $settings.TrustServerCertificate = $false
+    $settings.TrustServerCertificate = $true
     $settings.ConnectTimeout = 20
     $connection = New-Object System.Data.SqlClient.SqlConnection
     $connection.ConnectionString = $settings.ConnectionString
