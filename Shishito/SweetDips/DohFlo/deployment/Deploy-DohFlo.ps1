@@ -43,7 +43,7 @@ try {
     $secretValue = $env:DOHFLO_DB_CONNECTION
     $passwordMatch = [regex]::Match(
         $secretValue,
-        '(?i)(?:^|;)\\s*Password\\s*=\\s*(?<value>[^;\\r\\n]+)(?:;|$)'
+        '(?i)(?:^|;)\s*Password\s*=\s*(?<value>[^;\r\n]+)(?:;|$)'
     )
     if (-not $passwordMatch.Success) {
         throw 'The database secret does not contain a readable Password field.'
@@ -67,7 +67,6 @@ try {
     $connection = New-Object System.Data.SqlClient.SqlConnection
     $connection.ConnectionString = $settings.ConnectionString
 
-    $stage = 'open SQL connection'
     $stage = 'open SQL connection'
     $connection.Open()
     $stage = 'verify imported database tables'
