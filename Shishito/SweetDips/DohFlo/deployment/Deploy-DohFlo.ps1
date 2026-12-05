@@ -54,14 +54,9 @@ try {
     }
 
     $stage = 'construct SQL connection settings'
-    $settings.DataSource = 'sql5111.site4now.net'
-    $settings.InitialCatalog = 'db_ad104c_dohflo'
-    $settings.UserID = 'db_ad104c_dohflo_admin'
-    $settings.Password = $sqlPassword
-    $settings.IntegratedSecurity = $false
-    $settings.Encrypt = $true
-    $settings.TrustServerCertificate = $true
-    $settings['Connect Timeout'] = 20
+    . (Join-Path $PSScriptRoot 'Sql-ConnectionSettings.ps1')
+    $sqlConnectionString = New-DohFloSqlConnectionString -SqlPassword $sqlPassword
+    $settings.ConnectionString = $sqlConnectionString
 
     $stage = 'construct SQL connection'
     $connection = New-Object System.Data.SqlClient.SqlConnection
