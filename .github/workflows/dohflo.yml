@@ -54,6 +54,21 @@ jobs:
             exit 1
           }
 
+      - name: Validate SQL connection settings without credentials
+        shell: powershell
+        run: |
+          . "$env:GITHUB_WORKSPACE/$env:DOHFLO_ROOT/deployment/Sql-ConnectionSettings.ps1"
+          $testPassword = 'dummy@only-for-self-test'
+          $built = New-DohFloSqlConnectionString -SqlPassword $testPassword
+          $check = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+          $check.ConnectionString = $built
+          if ($check.DataSource -ne 'sql5111.site4now.net' -or
+              $check.InitialCatalog -ne 'db_ad104c_dohflo' -or
+              $check.Password -ne $testPassword) {
+              throw 'SQL connection settings self-test failed.'
+          }
+          Write-Host 'SQL connection settings self-test passed (no network, no secrets).'
+
       - name: Set up .NET 10
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
