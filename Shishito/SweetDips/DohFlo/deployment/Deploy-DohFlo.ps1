@@ -33,7 +33,6 @@ try {
     # read-only login/schema check, not a schema migration or database restore.
     $stage = 'connect to the hosted database'
     Add-Type -AssemblyName System.Data
-    $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 
     # Read ONLY the password value from the existing secret, then build a fresh,
     # known-good connection string. Avoid parsing the user-entered string as a whole.
@@ -56,11 +55,14 @@ try {
     $stage = 'construct SQL connection settings'
     . (Join-Path $PSScriptRoot 'Sql-ConnectionSettings.ps1')
     $sqlConnectionString = New-DohFloSqlConnectionString -SqlPassword $sqlPassword
-    $settings.ConnectionString = $sqlConnectionString
+    if ($sqlConnectionString -isnot [string]) {
+        throw 'The SQL connection helper must return one string.'
+    }
+    $settings = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($sqlConnectionString)
 
     $stage = 'construct SQL connection'
     $connection = New-Object System.Data.SqlClient.SqlConnection
-    $connection.ConnectionString = $settings.ConnectionString
+    $connection.ConnectionString = $settings.get_ConnectionString()
 
     $stage = 'open SQL connection'
     $connection.Open()
@@ -82,7 +84,7 @@ AND name IN (N'Accounts', N'Categories', N'Payees', N'Transactions', N'Users', N
     # cached, or uploaded as a workflow artifact.
     $stage = 'write production configuration'
     $config = @{
-        ConnectionStrings = @{ DohFloDb = $settings.ConnectionString }
+        ConnectionStrings = @{ DohFloDb = $settings.get_ConnectionString() }
         Bootstrap = @{ Enabled = $false }
     } | ConvertTo-Json -Depth 4
     [IO.File]::WriteAllText($productionConfig, $config, (New-Object Text.UTF8Encoding($false)))
