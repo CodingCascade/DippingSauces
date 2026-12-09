@@ -60,8 +60,12 @@ jobs:
           . "$env:GITHUB_WORKSPACE/$env:DOHFLO_ROOT/deployment/Sql-ConnectionSettings.ps1"
           $testPassword = 'dummy@only-for-self-test'
           $built = New-DohFloSqlConnectionString -SqlPassword $testPassword
-          $check = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-          $check.ConnectionString = $built
+          if ($built -isnot [string]) {
+              throw 'SQL helper must return a single connection string.'
+          }
+          # Use the CLR constructor instead of setting ConnectionString on a
+          # dictionary-like builder object through PowerShell's property binder.
+          $check = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($built)
           if ($check.DataSource -ne 'sql5111.site4now.net' -or
               $check.InitialCatalog -ne 'db_ad104c_dohflo' -or
               $check.Password -ne $testPassword) {

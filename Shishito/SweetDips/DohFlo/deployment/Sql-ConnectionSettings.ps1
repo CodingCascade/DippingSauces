@@ -29,5 +29,7 @@ function New-DohFloSqlConnectionString {
         }
     }
 
-    return $builder.ConnectionString
+    # Call the CLR getter explicitly. PowerShell can treat members of this
+    # dictionary-like builder as connection-string keys.
+    return $builder.get_ConnectionString()
 }
